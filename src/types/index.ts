@@ -5,6 +5,8 @@ export interface Article {
   author: string;
   coverImage: string;
   content: ArticleBlock[];
+  endMark: string;
+  endText: string;
   createdAt: number;
   updatedAt: number;
   theme: ThemeConfig;
@@ -142,6 +144,8 @@ export function createNewArticle(): Article {
     author: '',
     coverImage: '',
     content: [createNewBlock('paragraph')],
+    endMark: '✦',
+    endText: 'END',
     createdAt: now,
     updatedAt: now,
     theme: { ...DEFAULT_THEME }

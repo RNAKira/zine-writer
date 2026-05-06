@@ -100,6 +100,9 @@ export function Preview({ article, isMobile }: PreviewProps) {
     </p>
   ) : null;
 
+  const endMark = article.endMark || '✦';
+  const endText = article.endText || 'END';
+
   return (
     <div className={`preview ${isMobile ? 'mobile-view' : ''}`}>
       <div
@@ -145,8 +148,8 @@ export function Preview({ article, isMobile }: PreviewProps) {
           </div>
 
           <footer className="article-footer">
-            <div className="end-mark">✦</div>
-            <p className="end-text">END</p>
+            <div className="end-mark">{endMark}</div>
+            <p className="end-text">{endText}</p>
           </footer>
         </article>
       </div>

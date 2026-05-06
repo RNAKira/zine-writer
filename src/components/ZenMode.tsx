@@ -61,6 +61,7 @@ function htmlToBlocks(html: string, existing: ArticleBlock[]): ArticleBlock[] {
     if (el.querySelector('u')) styles.underline = true;
     if (el.querySelector('s, strike, del')) styles.strikethrough = true;
 
+    // 跳过空块
     if (!content.trim() && type === 'paragraph') continue;
 
     const old = existing[i];
@@ -126,6 +127,7 @@ export function ZenMode({
 
   commitAndCloseRef.current = commitAndClose;
 
+  // ESC 退出
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -136,6 +138,7 @@ export function ZenMode({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
+  // 点击外部关闭字体下拉
   useEffect(() => {
     if (!showFontMenu) return;
     const handler = (e: MouseEvent) => {
@@ -148,6 +151,7 @@ export function ZenMode({
     return () => document.removeEventListener('mousedown', handler);
   }, [showFontMenu]);
 
+  // 打开时写入 HTML
   useEffect(() => {
     if (isOpen && editorRef.current) {
       editorRef.current.innerHTML = blocksToHTML(article.content);
@@ -155,15 +159,21 @@ export function ZenMode({
     }
   }, [isOpen]);
 
+  // ── 格式操作 ──
+
   const exec = useCallback((command: string, value?: string) => {
     editorRef.current?.focus();
     document.execCommand(command, false, value);
   }, []);
 
+  // Enter 键确保产生 <p> 而非 <div>
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
+      // 确保在 <p> 内换段时产生新 <p>
+      // 大多数浏览器默认行为已正确，此处做兜底
       setTimeout(() => {
         if (editorRef.current) {
+          // 规范化：将空 <div> 转为 <p>
           const divs = editorRef.current.querySelectorAll('div');
           divs.forEach((d) => {
             if (d.parentNode) {
@@ -188,6 +198,7 @@ export function ZenMode({
     }
   };
 
+  // 加载本地字体
   useEffect(() => {
     detectLocalFonts().then(setLocalFonts);
   }, []);
@@ -248,8 +259,10 @@ export function ZenMode({
         } as React.CSSProperties
       }
     >
+      {/* 顶部工具栏 */}
       <div className="zen-toolbar">
         <div className="zen-toolbar-left">
+          {/* 字体选择 */}
           <div className="font-selector-wrapper">
             <button className="zen-btn" onClick={() => setShowFontMenu(!showFontMenu)}>
               <TypeIcon size={18} />
@@ -354,6 +367,7 @@ export function ZenMode({
         </div>
       </div>
 
+      {/* 格式工具栏 */}
       {showFormatToolbar && (
         <div className="zen-format-toolbar">
           <div className="zen-toolbar-group">
@@ -384,6 +398,7 @@ export function ZenMode({
         </div>
       )}
 
+      {/* 编辑区域 */}
       <div className="zen-content" style={{ fontFamily }}>
         <div className="zen-editor-container">
           {article.coverImage && (
@@ -400,6 +415,7 @@ export function ZenMode({
               onChange={(e) => onUpdate({ title: e.target.value })}
               placeholder="标题" className="zen-title-input" />
 
+            {/* 副标题位置切换 */}
             <div className="zen-subtitle-row">
               <button
                 className="zen-subtitle-pos-btn"
@@ -418,8 +434,32 @@ export function ZenMode({
             <input type="text" value={article.author}
               onChange={(e) => onUpdate({ author: e.target.value })}
               placeholder="作者名" className="zen-author-input" />
+
+            {/* 页尾编辑 */}
+            <div className="zen-subtitle-row" style={{ marginTop: 12, borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: 12 }}>
+              <input
+                type="text"
+                value={article.endMark || '✦'}
+                onChange={(e) => onUpdate({ endMark: e.target.value })}
+                placeholder="✦"
+                maxLength={4}
+                style={{ width: 40, textAlign: 'center', fontSize: 16, border: 'none', background: 'transparent',
+                  color: 'var(--accent-color)', outline: 'none' }}
+                title="页尾标记"
+              />
+              <input type="text" value={article.endText || 'END'}
+                onChange={(e) => onUpdate({ endText: e.target.value })}
+                placeholder="END"
+                maxLength={20}
+                style={{ fontSize: 12, border: 'none', background: 'transparent', color: 'var(--text-color)',
+                  opacity: 0.5, outline: 'none', flex: 1, textAlign: 'center',
+                  letterSpacing: 3, textTransform: 'uppercase' }}
+                title="页尾文字"
+              />
+            </div>
           </div>
 
+          {/* contentEditable 写作区 */}
           <div
             ref={editorRef}
             contentEditable
